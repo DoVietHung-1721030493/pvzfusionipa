@@ -35,7 +35,7 @@ public class OptionBtn : UIBtn, IPointerClickHandler, IPointerUpHandler
         else if (optionType == 4)
         {
             float sz = IOSDisplayAdapter.EffectiveBattleOrthoSize;
-            SetChildZeroText($"Size: {sz:0.#}");
+            SetChildZeroText($"Cỡ: {sz:0.#}");
         }
         else if (optionType == 1 || optionType == 2 || optionType == 3)
         {
@@ -145,31 +145,36 @@ public class OptionBtn : UIBtn, IPointerClickHandler, IPointerUpHandler
         {
             var child = transform.GetChild(i);
             if (!child.TryGetComponent<TextMeshProUGUI>(out var label)) continue;
-            label.text = i == 0 ? $"{Mathf.RoundToInt(scale * 100f)}%" : "GUI Size";
+            label.text = i == 0 ? $"{Mathf.RoundToInt(scale * 100f)}%" : "Cỡ UI";
         }
     }
 
     private void AdjustHudScale()
     {
         float current = InGameUIMgr.EffectiveHudScale;
-        float next = current < 0.92f ? 1.0f : (current < 1.07f ? 1.15f : (current < 1.22f ? 1.30f : 0.85f));
+        float next = current < 0.92f ? 1.0f : (current < 1.07f ? 1.15f : (current < 1.22f ? 1.30f : (current < 1.37f ? 1.45f : 0.85f)));
         if (GameAPP.config != null) GameAPP.config.hudScale = next;
         int pct = Mathf.RoundToInt(next * 100f);
         SetChildZeroText($"{pct}%");
         InGameUIMgr.Instance?.RefreshLayoutImmediate();
-        ShowSaveResult(SaveInfo.Instance?.TrySavePlayerData() == true, $"GUI Size: {pct}%");
+        ShowSaveResult(SaveInfo.Instance?.TrySavePlayerData() == true, $"Cỡ UI: {pct}%");
     }
 
     private void AdjustCameraSize()
     {
         Camera cam = Camera.main;
         float current = IOSDisplayAdapter.EffectiveBattleOrthoSize;
-        float next = current < 4.75f ? 5.0f : (current < 5.25f ? 5.5f : (current < 5.75f ? 6.0f : 4.5f));
+        float next = current < 3.9f ? 4.0f
+            : (current < 4.1f ? 4.2f
+            : (current < 4.35f ? 4.5f
+            : (current < 4.75f ? 5.0f
+            : (current < 5.25f ? 5.5f
+            : (current < 5.75f ? 6.0f : 3.8f)))));
         if (GameAPP.config != null) GameAPP.config.cameraSize = next;
         if (cam != null) cam.orthographicSize = next;
         if (Board.Instance != null) BoardViewportController.RefreshModeFraming(Board.Instance);
-        SetChildZeroText($"Size: {next:0.#}");
-        ShowSaveResult(SaveInfo.Instance?.TrySavePlayerData() == true, $"Camera Size: {next:0.#}");
+        SetChildZeroText($"Cỡ: {next:0.#}");
+        ShowSaveResult(SaveInfo.Instance?.TrySavePlayerData() == true, $"Cỡ Camera: {next:0.#}");
     }
 
     private bool UnlockAdventureProgress()

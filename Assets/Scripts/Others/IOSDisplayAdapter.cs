@@ -10,13 +10,13 @@ public class IOSDisplayAdapter : MonoBehaviour
 {
 	private const float BaseOrthoSize = 5f;
 	public const float TargetAspect = 16f / 9f;
-	internal const float BattleOrthoSize = 4.7f;
+	internal const float BattleOrthoSize = 4.2f;
 
 	internal static float EffectiveBattleOrthoSize
 	{
 		get
 		{
-			if (GameAPP.config != null && GameAPP.config.cameraSize >= 4.2f && GameAPP.config.cameraSize <= 7.0f)
+			if (GameAPP.config != null && GameAPP.config.cameraSize >= 3.6f && GameAPP.config.cameraSize <= 7.0f)
 			{
 				return GameAPP.config.cameraSize;
 			}
@@ -318,7 +318,7 @@ public class IOSDisplayAdapter : MonoBehaviour
 			if (view.orthographic &&
 				(!view.TryGetComponent<BoardViewportController>(out var tracked) || !tracked.IsTrackingLayout))
 			{
-				bool hasConfiguredSize = GameAPP.config != null && GameAPP.config.cameraSize >= 4.2f && GameAPP.config.cameraSize <= 7.0f;
+				bool hasConfiguredSize = GameAPP.config != null && GameAPP.config.cameraSize >= 3.6f && GameAPP.config.cameraSize <= 7.0f;
 				view.orthographicSize = hasConfiguredSize ? GameAPP.config.cameraSize : BattleOrthoSize;
 			}
 			SetClearCamera(view);

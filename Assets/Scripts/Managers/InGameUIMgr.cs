@@ -45,6 +45,8 @@ public class InGameUIMgr : MonoBehaviour
 	private InGameUI authoredHud;
 	private Vector2 lastHudSize;
 	private int lastToolStateMask = -1;
+	private GameObject quickSpeedButton;
+	private static readonly float[] QuickSpeeds = { 1f, 1.5f, 2f, 3f };
 	private bool battleHudShown;
 
 	private void Awake()
@@ -152,6 +154,7 @@ public class InGameUIMgr : MonoBehaviour
 		{
 			foreach (var label in SlowTrigger.GetComponentsInChildren<TextMeshProUGUI>(true))
 				if (label != null && (EnglishRuntimeTranslator.SourceText(label) ?? "").Contains("时停")) label.text = "时停";
+			EnsureQuickSpeedButton();
 		}
 		if (Bottom != null)
 		{
@@ -346,11 +349,49 @@ public class InGameUIMgr : MonoBehaviour
 	{
 		get
 		{
-			if (GameAPP.config != null && GameAPP.config.hudScale >= 0.75f && GameAPP.config.hudScale <= 1.45f)
+			if (GameAPP.config != null && GameAPP.config.hudScale >= 0.75f && GameAPP.config.hudScale <= 1.50f)
 			{
 				return GameAPP.config.hudScale;
 			}
-			return 1.10f;
+			return 1.20f;
+		}
+	}
+
+	private void EnsureQuickSpeedButton()
+	{
+		if (quickSpeedButton != null || SlowTrigger == null) return;
+		quickSpeedButton = Instantiate(SlowTrigger, transform);
+		quickSpeedButton.name = "QuickSpeedButton";
+		if (quickSpeedButton.TryGetComponent<SlowTrigger>(out var st))
+			st.enabled = false;
+		InGameHudControls.BindButton(quickSpeedButton, CycleQuickSpeed);
+		RefreshQuickSpeedLabel();
+	}
+
+	private void CycleQuickSpeed()
+	{
+		float current = GameSpeedMgr.Normalize(GameAPP.gameSpeed);
+		int idx = 0;
+		for (int i = 0; i < QuickSpeeds.Length; i++)
+		{
+			if (Mathf.Abs(QuickSpeeds[i] - current) < 0.05f) { idx = i; break; }
+		}
+		int nextIdx = (idx + 1) % QuickSpeeds.Length;
+		GameAPP.gameSpeed = QuickSpeeds[nextIdx];
+		if (GameAPP.theGameStatus == 0)
+			Time.timeScale = GameAPP.gameSpeed;
+		GameAPP.PlaySound(19);
+		RefreshQuickSpeedLabel();
+	}
+
+	private void RefreshQuickSpeedLabel()
+	{
+		if (quickSpeedButton == null) return;
+		float spd = GameSpeedMgr.Normalize(GameAPP.gameSpeed);
+		string txt = Mathf.Approximately(spd, 1.5f) ? "1.5x" : $"{spd:0.#}x";
+		foreach (var label in quickSpeedButton.GetComponentsInChildren<TextMeshProUGUI>(true))
+		{
+			if (label != null) label.text = txt;
 		}
 	}
 
@@ -386,7 +427,7 @@ public class InGameUIMgr : MonoBehaviour
 		const float toolGap = 10f;
 		const float toolOffset = 18f;
 		const float maxToolScale = 1.40f;
-		float rowEnd = rect.rect.width - 286f;
+		float rowEnd = rect.rect.width - ((quickSpeedButton != null && quickSpeedButton.activeSelf) ? 392f : 286f);
 		// Reserve the top strip immediately left of the pause and slow buttons.
 		var switches = new[] { authoredHud.ChangeGlove,
 			authoredHud.BulletDamageButton != null ? authoredHud.BulletDamageButton.gameObject : null,
@@ -409,7 +450,7 @@ public class InGameUIMgr : MonoBehaviour
 		float toolsWidth = activeToolCount > 0 ? (activeToolCount - 1) * maxToolStride + maxToolWidth : 0f;
 		float hudUserScale = EffectiveHudScale;
 		float minBankScale = switchCount == 0 ? 0.5f : Mathf.Clamp((rowEnd - toolOffset) / bankWidth, 0.1f, 0.5f);
-		float maxFitBankScale = Mathf.Clamp((rowEnd - toolOffset - toolsWidth) / bankWidth, minBankScale, 1.45f);
+		float maxFitBankScale = Mathf.Clamp((rowEnd - toolOffset - toolsWidth) / bankWidth, minBankScale, 1.50f);
 		float bankScale = Mathf.Clamp(hudUserScale, minBankScale, maxFitBankScale);
 		const float bankInset = 6f;
 		InGameHudControls.Pin(SeedBank, transform, topLeft, new Vector2(8, -bankInset), bankScale);
@@ -420,6 +461,12 @@ public class InGameUIMgr : MonoBehaviour
 			&& (menuRect.sizeDelta.x < 10f || menuRect.sizeDelta.y < 10f))
 			menuRect.sizeDelta = new Vector2(125f, 52f);
 		InGameHudControls.Pin(SlowTrigger, transform, topRight, new Vector2(-150, -10));
+		if (quickSpeedButton != null && quickSpeedButton.activeSelf)
+		{
+			InGameHudControls.Pin(quickSpeedButton, transform, topRight, new Vector2(-288, -10));
+			if (quickSpeedButton.transform is RectTransform qsRect)
+				qsRect.sizeDelta = new Vector2(92f, 52f);
+		}
 
 		// Pack active 4.1 battle tools (铲子 / 手套 / 锤子 / 小推车) cleanly beside SeedBank / ConveyorBelt.
 		float toolStartX = toolOffset + bankWidth * bankScale;
@@ -459,6 +506,7 @@ public class InGameUIMgr : MonoBehaviour
 		else
 			InGameHudControls.Pin(ZombieNum, transform, topRight, new Vector2(-14, -74));
 		StyleStoneHudButton(SlowTrigger);
+		StyleStoneHudButton(quickSpeedButton);
 		StyleStoneHudButton(BackToMenu);
 		StyleStoneHudButton(IngameMenu);
 		if (ZombieNum != null && ZombieNum.TryGetComponent<TextMeshProUGUI>(out var zombieNumText))
@@ -518,6 +566,7 @@ public class InGameUIMgr : MonoBehaviour
 		SetActive(LevelName2, false);
 		SetActive(IngameMenu, false);
 		SetActive(SlowTrigger, false);
+		SetActive(quickSpeedButton, false);
 		SetActive(ShovelBank, false);
 		SetActive(GloveBank, false);
 		SetActive(authoredHud.HammerBank, false);
@@ -559,6 +608,9 @@ public class InGameUIMgr : MonoBehaviour
 		SetActive(BackToMenu, false);
 		SetActive(LevelName1, false);
 		SetActive(SlowTrigger, true);
+		EnsureQuickSpeedButton();
+		SetActive(quickSpeedButton, true);
+		RefreshQuickSpeedLabel();
 		SetActive(LevelName2, true);
 		SetActive(IngameMenu, true);
 		SetActive(ZombieNum, true);

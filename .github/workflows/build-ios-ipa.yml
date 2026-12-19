@@ -1,4 +1,4 @@
-﻿name: Build PvZ Fusion 4.2 EN (iOS .ipa)
+﻿name: Build PvZ Fusion 4.2 VI (iOS .ipa)
 
 permissions:
   contents: write
@@ -18,7 +18,7 @@ on:
       release_tag:
         description: "GitHub Release tag to update/create"
         required: false
-        default: "v4.2-en"
+        default: "v4.2-vi"
 
 jobs:
   export-xcode:
@@ -166,14 +166,14 @@ jobs:
           mkdir -p ipa_stage/Payload
           cp -R "$APP_PATH" ipa_stage/Payload/
           cd ipa_stage
-          zip -qry ../PvZ-Fusion-4.2-EN-unsigned.ipa Payload
-          ls -lh ../PvZ-Fusion-4.2-EN-unsigned.ipa
+          zip -qry ../PvZ-Fusion-4.2-VI-unsigned.ipa Payload
+          ls -lh ../PvZ-Fusion-4.2-VI-unsigned.ipa
 
       - name: Upload unsigned .ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PvZ-Fusion-4.2-EN-unsigned-ipa
-          path: XcodeExport/PvZ-Fusion-4.2-EN-unsigned.ipa
+          name: PvZ-Fusion-4.2-VI-unsigned-ipa
+          path: XcodeExport/PvZ-Fusion-4.2-VI-unsigned.ipa
           retention-days: 14
 
       - name: Publish unsigned .ipa to main GitHub Release
@@ -182,7 +182,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag || 'v4.2-en' }}
         run: |
-          IPA="XcodeExport/PvZ-Fusion-4.2-EN-unsigned.ipa"
+          IPA="XcodeExport/PvZ-Fusion-4.2-VI-unsigned.ipa"
           SHORT_SHA="${GITHUB_SHA:0:7}"
           CHANGES=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$GITHUB_SHA&per_page=10" \
             --jq '.[] | "- " + (.commit.message | split("\n")[0]) + " (`" + .sha[0:7] + "`)"')
